@@ -36,9 +36,12 @@ export default class DesearchPlugin extends Plugin {
   private openSearch() {
     let controller: AbortController | undefined;
     let closed = false;
-    const dialog = new Dialog({title: 'Desearch web search', width: '640px',
-      content: '<div class="b3-dialog__content"><form class="desearch-form"><label>Search the web<input class="b3-text-field fn__block" name="query" aria-label="Search the web" maxlength="2000" required></label><p>Queries are sent to Desearch. Open a source link to visit its website.</p><button class="b3-button" type="submit">Search</button> <button class="b3-button b3-button--outline" type="button" data-settings>API key settings</button><p role="status" aria-live="polite"></p><ol data-results></ol></form></div>',
+    const dialog = new Dialog({title: 'Desearch web search', width: '640px', height: 'min(640px, calc(100dvh - 48px))',
+      content: '<div class="b3-dialog__content" style="display:flex;flex:1;min-height:0"><form class="desearch-form" style="display:flex;flex-direction:column;min-height:0;width:100%"><div style="flex-shrink:0"><label>Search the web<input class="b3-text-field fn__block" name="query" aria-label="Search the web" maxlength="2000" required></label><p>Queries are sent to Desearch. Open a source link to visit its website.</p><button class="b3-button" type="submit">Search</button> <button class="b3-button b3-button--outline" type="button" data-settings>API key settings</button><p role="status" aria-live="polite"></p></div><ol data-results tabindex="0" aria-label="Search results" style="flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0;padding:0 12px 0 28px;overflow-wrap:anywhere"></ol></form></div>',
       destroyCallback: () => {closed = true; controller?.abort(); if (controller) this.requests.delete(controller); this.dialogs.delete(dialog);}});
+    dialog.element.querySelector<HTMLElement>('.b3-dialog__container')!.style.maxHeight = 'calc(100dvh - 48px)';
+    const body = dialog.element.querySelector<HTMLElement>('.b3-dialog__body')!;
+    Object.assign(body.style, {display: 'flex', flex: '1 1 auto', minHeight: '0', overflow: 'hidden'});
     this.dialogs.add(dialog);
     const form = dialog.element.querySelector('form')!;
     const query = form.querySelector<HTMLInputElement>('input')!;

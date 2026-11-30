@@ -34,8 +34,8 @@ npm run build
 shasum -a 256 dist/package.zip
 ```
 
-For a clean-host check, install only this archive in a fresh SiYuan 3.8.12 workspace, enable the plugin, test the missing-key message, apply a valid key through settings, search for `SiYuan plugin development documentation`, and verify titled clickable source links. Clear the key after testing. Reload and verify that the key must be entered again. Repeat with a temporary invalid key and verify the generic error; clear it afterwards. Do not capture request headers or credential fields in evidence.
+For a clean-host check, install only this archive in a fresh SiYuan 3.8.12 workspace, enable the plugin, test the missing-key message, apply a valid key through settings, search for `SiYuan plugin development documentation`, and verify titled clickable source links. At a 1280×720 viewport, verify that a 20-source result with long snippets stays within the window, the result list scrolls, and the query, Search and API key settings controls stay reachable. Clear the key after testing. Reload and verify that the key must be entered again. Repeat with a temporary invalid key and verify the generic error; clear it afterwards. Do not capture request headers or credential fields in evidence.
 
 ## Source and license
 
-Original integration code is MIT licensed, copyright Desearch AI. API contracts were checked against the [official sample](https://github.com/siyuan-note/plugin-sample/tree/46a7e96180c3f7fbce44e277208fcddb1c924a7a) and [SiYuan 3.8.12](https://github.com/siyuan-note/siyuan/releases/tag/v3.8.12). No upstream sample implementation is included. The build uses the `siyuan` package only as an external host API and type dependency.
+Original integration code is MIT licensed, copyright Desearch. API contracts were checked against the [official sample](https://github.com/siyuan-note/plugin-sample/tree/46a7e96180c3f7fbce44e277208fcddb1c924a7a) and [SiYuan 3.8.12](https://github.com/siyuan-note/siyuan/releases/tag/v3.8.12). No upstream sample implementation is included. The build uses the `siyuan` package only as an external host API and type dependency.
