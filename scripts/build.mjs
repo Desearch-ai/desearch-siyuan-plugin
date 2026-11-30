@@ -1,0 +1,13 @@
+import {build} from 'esbuild';
+import {mkdir, copyFile, readdir, utimes, rm} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
+await rm('dist', {recursive: true, force: true});
+await mkdir('dist/i18n', {recursive: true});
+await build({entryPoints:['src/index.ts'], outfile:'dist/index.js', bundle:true, format:'cjs', target:'es2022', external:['siyuan'], legalComments:'none'});
+for (const file of ['plugin.json','README.md','LICENSE','icon.png','preview.png']) await copyFile(file, `dist/${file}`);
+for (const file of await readdir('i18n')) await copyFile(`i18n/${file}`, `dist/i18n/${file}`);
+const files = ['index.js','plugin.json','README.md','LICENSE','icon.png','preview.png','i18n/en_US.json'];
+const stamp = new Date('2026-11-30T00:00:00Z');
+for (const file of files) await utimes(`dist/${file}`, stamp, stamp);
+execFileSync('zip', ['-X','-q','package.zip',...files], {cwd:'dist'});
+console.log('Built dist/package.zip (0.1.0)');
