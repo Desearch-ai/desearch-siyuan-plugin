@@ -18,7 +18,7 @@ This archive is for manual installation. Catalog availability and release downlo
 
 ## Privacy and errors
 
-Only your query and API key are sent to `https://mcp.desearch.ai/mcp`, using MCP `web-search`. Keys are never included in URLs, bundled files, plugin storage or logs. The plugin does not read document content, persist queries or publish settings. Closing a search cancels its in-flight request. Links open external sites and follow those sites' privacy policies. Desearch usage is billed to your Desearch account.
+The plugin calls the MCP tool `search-api` at `https://mcp.desearch.ai/mcp` with your trimmed `query` as its only argument. It sends your API key in the `x-api-key` header. Each entry in `results` supplies a `title` and `url` for the source link. When present, `highlights` appear below the link. Keys are never included in URLs, bundled files, plugin storage or logs. The plugin does not read document content, persist queries or publish settings. Closing a search cancels its in-flight request. Links open external sites and follow those sites' privacy policies. Desearch usage is billed to your Desearch account.
 
 A missing key opens no network request. An invalid key, insufficient balance, timeout or network failure shows a generic error; check your key, balance and connection before retrying. Requests time out after 45 seconds. No sources means no results with usable titles and HTTP(S) URLs were returned.
 
@@ -34,7 +34,7 @@ npm run build
 shasum -a 256 dist/package.zip
 ```
 
-For a clean-host check, install only this archive in a fresh SiYuan 3.8.12 workspace, enable the plugin, test the missing-key message, apply a valid key through settings, search for `SiYuan plugin development documentation`, and verify titled clickable source links. At a 1280×720 viewport, verify that a 20-source result with long snippets stays within the window, the result list scrolls, and the query, Search and API key settings controls stay reachable. Clear the key after testing. Reload and verify that the key must be entered again. Repeat with a temporary invalid key and verify the generic error; clear it afterwards. Do not capture request headers or credential fields in evidence.
+For a clean-host check, install only this archive in a fresh SiYuan 3.8.12 workspace, enable the plugin, test the missing-key message, apply a valid key through settings, search for `SiYuan plugin development documentation`, and verify titled clickable source links and any returned highlights. At a 1280×720 viewport, use a test fixture to verify that a 20-source result with long snippets stays within the window, the result list scrolls, and the query, Search and API key settings controls stay reachable. Clear the key after testing. Reload and verify that the key must be entered again. Repeat with a temporary invalid key and verify the generic error; clear it afterwards. Do not capture request headers or credential fields in evidence.
 
 ## Source and license
 

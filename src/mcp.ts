@@ -41,7 +41,7 @@ export async function searchWeb(key: string, query: string, signal?: AbortSignal
     if (typeof protocol !== 'string') throw failure();
     headers['MCP-Protocol-Version'] = protocol;
     await rpc('notifications/initialized');
-    const reply = await rpc('tools/call', {name: 'web-search', arguments: {query: query.trim()}}, 2);
+    const reply = await rpc('tools/call', {name: 'search-api', arguments: {query: query.trim()}}, 2);
     if (reply.result?.isError) throw failure();
     return readSources(reply.result, key.trim());
   } catch {
@@ -54,29 +54,29 @@ export function readSources(result: unknown, key: string): Source[] {
   const clean = (text: string) => key ? text.split(key).join('[redacted]') : text;
   const found: Source[] = [];
   const seen = new Set<string>();
-  function visit(value: unknown): void {
-    if (!value || typeof value !== 'object') return;
-    if (Array.isArray(value)) {value.forEach(visit); return;}
-    const item = value as Record<string, unknown>;
-    if (typeof item.title === 'string' && typeof (item.link ?? item.url) === 'string') {
-      try {
-        const raw = String(item.link ?? item.url);
-        const url = new URL(raw);
-        // Do not transform credential-bearing URLs into clickable targets.
-        if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || (key && raw.includes(key))) return;
-        if (item.title.trim() && !seen.has(url.href)) {
-          seen.add(url.href);
-          found.push({title: clean(item.title).slice(0, 500), url: url.href,
-            snippet: clean(String(item.snippet ?? item.description ?? '')).slice(0, 1200)});
-        }
-      } catch { /* Ignore malformed result URLs. */ }
-    }
-    for (const [name, child] of Object.entries(item)) {
-      if (name === 'text' && typeof child === 'string') {
-        try {visit(JSON.parse(child));} catch { /* Structured results only. */ }
-      } else if (typeof child === 'object') visit(child);
+  function addResults(payload: unknown): void {
+    if (!payload || typeof payload !== 'object' || !('results' in payload) || !Array.isArray(payload.results)) return;
+    for (const item of payload.results) {
+      if (found.length >= 20) break;
+      if (typeof item?.title !== 'string' || !item.title.trim() || typeof item.url !== 'string') continue;
+      let url: URL;
+      try {url = new URL(item.url);} catch {continue;}
+      // Do not transform credential-bearing URLs into clickable targets.
+      if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || (key && item.url.includes(key))) continue;
+      if (seen.has(url.href)) continue;
+      seen.add(url.href);
+      const snippet = Array.isArray(item.highlights)
+        ? item.highlights.filter((part: unknown) => typeof part === 'string').join(' ') : '';
+      found.push({title: clean(item.title).slice(0, 500), url: url.href, snippet: clean(snippet).slice(0, 1200)});
     }
   }
-  visit(result);
-  return found.slice(0, 20);
+  if (!result || typeof result !== 'object') return found;
+  if ('structuredContent' in result) addResults(result.structuredContent);
+  if ('content' in result && Array.isArray(result.content)) {
+    for (const block of result.content) {
+      if (block?.type !== 'text' || typeof block.text !== 'string') continue;
+      try {addResults(JSON.parse(block.text));} catch { /* Ignore non-JSON text. */ }
+    }
+  }
+  return found;
 }
