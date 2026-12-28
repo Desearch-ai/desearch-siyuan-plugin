@@ -16,26 +16,35 @@ function transportFor(content: unknown, sse = false) {
   };
   return {transport, requests};
 }
-for (const sse of [false, true]) test(`MCP ${sse ? 'SSE' : 'JSON'} initializes and calls web-search`, async () => {
-  const {transport, requests} = transportFor({content: [{type: 'text', text: JSON.stringify({results: [{title: 'SiYuan', link: 'https://b3log.org/siyuan', snippet: 'Notes'}]})}]}, sse);
-  assert.deepEqual(await searchWeb('temporary', '  notes  ', undefined, transport), [{title: 'SiYuan', url: 'https://b3log.org/siyuan', snippet: 'Notes'}]);
+for (const sse of [false, true]) test(`MCP ${sse ? 'SSE' : 'JSON'} initializes and calls search-api`, async () => {
+  const results = [{title: 'SiYuan', url: 'https://b3log.org/siyuan', highlights: ['Notes', 'and links']}];
+  const {transport, requests} = transportFor({content: [{type: 'text', text: JSON.stringify({results})}]}, sse);
+  assert.deepEqual(await searchWeb('temporary', '  notes  ', undefined, transport), [{title: 'SiYuan', url: 'https://b3log.org/siyuan', snippet: 'Notes and links'}]);
   assert.deepEqual(requests.map(r => r.payload.method), ['initialize', 'notifications/initialized', 'tools/call']);
   assert.ok(requests.every(r => r.url === ENDPOINT && r.options.redirect === 'error'));
-  assert.deepEqual(requests[2].payload.params, {name: 'web-search', arguments: {query: 'notes'}});
+  assert.deepEqual(requests[2].payload.params, {name: 'search-api', arguments: {query: 'notes'}});
   assert.equal((requests[2].options.headers as Record<string,string>)['MCP-Protocol-Version'], '2025-03-26');
   assert.equal((requests[2].options.headers as Record<string,string>)['Mcp-Session-Id'], 'test-session');
+});
+test('only search results become sources, even without highlights', () => {
+  const results = [{title: 'Notes', url: 'https://example.org'}];
+  const meta = {title: 'Metadata', url: 'https://example.com'};
+  assert.deepEqual(readSources({structuredContent: {results, meta}}, ''), [
+    {title: 'Notes', url: 'https://example.org/', snippet: ''},
+  ]);
+  assert.deepEqual(readSources({content: [{type: 'text', text: '{"results":[]}'}]}, ''), []);
 });
 test('canary key never appears in raw transport error or result text exposed to UI', async () => {
   const canary = randomUUID();
   const bad: typeof fetch = async () => {throw new Error(`echo ${canary}`);};
   await assert.rejects(searchWeb(canary, 'query', undefined, bad), error => error instanceof Error && !error.message.includes(canary) && error.message.includes('Search failed'));
-  const result = readSources({items: [
-    {title: `Title ${canary}`, url: 'https://example.com', snippet: `echo ${canary}`},
+  const result = readSources({structuredContent: {results: [
+    {title: `Title ${canary}`, url: 'https://example.com', highlights: [`echo ${canary}`]},
     {title: 'credential', url: `https://example.com/?key=${canary}`},
     {title: 'unsafe', url: 'javascript:alert(1)'},
     {title: 'auth', url: 'https://user:password@example.com'},
     {title: 'duplicate', url: 'https://example.com'},
-  ]}, canary);
+  ]}}, canary);
   assert.equal(result.length, 1);
   assert.ok(!JSON.stringify(result).includes(canary));
 });
